@@ -2,6 +2,18 @@
 
 All notable changes to Technical Writer are listed here. Versions follow semantic versioning.
 
+## v0.4.1
+
+Fixes to `docs_check.py`. Some of these gave a false "all good", so run `links` again on docs you passed before.
+
+- Fixed: `links` on a path that does not exist said "0 file(s), 0 problem(s)" and passed. A missing path or a folder without Markdown is now exit 2.
+- Fixed: `extract` passed when no block was tagged runnable, so a build could test nothing. That is now exit 2. The tag is read in any case and after a comma.
+- Fixed: broken reference links, `src` and `href` in HTML tags, links in angle brackets, links with a title in single quotes and links around an image were not seen.
+- Fixed: a code block with a longer fence could hide every link after it.
+- Fixed: `guard` recorded the fingerprint of an empty export. That is now refused.
+- Fixed: `.markdown` files in a folder were skipped. Other doc formats such as `.mdx` are named as not checked.
+- Fixed: a second heading with the same text and ids set in HTML were reported as missing anchors.
+
 ## v0.4.0
 
 - The worked example is corrected: what it says now follows from its own numbers and sources.

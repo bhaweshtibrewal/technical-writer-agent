@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/technical-writer-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.4.0"
+  version: "0.4.1"
 ---
 
 # Technical Writer Agent
@@ -136,6 +136,11 @@ the docs change. See `references/worked-example.md` for an invented reference en
 - Release notes and the changelog entry for each release.
 - A link check and extracted runnable samples from `docs_check.py`.
 - An accuracy report for audits: every statement that no longer matches the code, plus its correction.
+
+## What the script does not see
+
+`docs_check.py` never opens links to other sites, and on a Mac or Windows a link in the wrong case (`Guide.md` for `guide.md`) passes although it breaks on a Linux host.
+It reads `.md` and `.markdown` files only and does not see links that a site builder makes from a menu file.
 
 ## Quality checklist
 

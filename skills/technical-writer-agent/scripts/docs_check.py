@@ -7,7 +7,9 @@
   python3 -I docs_check.py guard EXPORT --doc ID --state F --record   store the fingerprint right after a publish
 
 A runnable block is a fenced block whose info string has the word runnable, for example ```bash runnable.
-External links (http, https, mailto) are not fetched. Exit codes: 0 clean, 1 problems, 2 usage error.
+Inline links, reference links ([text][id] with [id]: target) and src or href in HTML tags are read.
+External links (http, https, mailto) are not fetched. Exit codes: 0 clean, 1 problems, 2 usage error or nothing to
+check (a missing path, no Markdown file, no runnable block, an empty export).
 """
 import argparse
 import hashlib
@@ -15,19 +17,44 @@ import json
 import pathlib
 import re
 import sys
+import urllib.parse
 
-LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)|!\[[^\]]*\]\(([^)\s]+)\)")
-FENCE = re.compile(r"^(`{3,}|~{3,})\s*([^\n]*)$")
+TARGET = r"(<[^<>\n]*>|(?:[^()\s]|\([^()\s]*\))+)"
+LINK = re.compile(r"\]\(\s*" + TARGET + r"(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^)]*\)))?\s*\)")
+DEFINITION = re.compile(r"^ {0,3}\[([^\]^][^\]]*)\]:[ \t]*" + TARGET, re.M)
+REFERENCE = re.compile(r"(?<![\w\]\\])\[[^\[\]]+\]\[([^\[\]]+)\]")
+HTML_LINK = re.compile(r"<[a-z][^<>]*?\s(?:src|href)\s*=\s*(?:\"([^\"]*)\"|'([^']*)')", re.I)
+HTML_ID = re.compile(r"<[a-z][^<>]*?\s(?:id|name)\s*=\s*[\"']([^\"']+)[\"']", re.I)
+FENCE = re.compile(r"^(`{3,}(?=[^`]*$)|~{3,})\s*([^\n]*)$")
+RUNNABLE = re.compile(r"(?<![\w-])runnable(?![\w-])", re.I)
+MD = (".md", ".markdown")
 EXT = {"bash": "sh", "sh": "sh", "shell": "sh", "python": "py", "py": "py", "js": "js", "javascript": "js",
        "ts": "ts", "typescript": "ts", "json": "json", "yaml": "yaml", "yml": "yaml"}
 
 
-def md_files(paths):
+class Stop(Exception):
+    """Nothing could be checked: exit 2 and one line that says why."""
+
+
+def read_text(path):
+    """UTF-8 with or without a byte order mark, or UTF-16 with one. Unix line ends."""
+    raw = pathlib.Path(path).read_bytes()
+    text = raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig", errors="replace")
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def md_files(paths, skipped=None):
+    """Markdown files at or below each path. A path that does not exist stops the run."""
     for p in map(pathlib.Path, paths):
-        if p.is_dir():
-            yield from sorted(x for x in p.rglob("*.md") if ".git" not in x.parts and "node_modules" not in x.parts)
-        elif p.suffix.lower() in (".md", ".markdown"):
-            yield p
+        if not p.exists():
+            raise Stop(f"{p} does not exist")
+        for x in sorted(p.rglob("*")) if p.is_dir() else [p]:
+            if {".git", "node_modules"} & set(x.relative_to(p).parts) or not x.is_file():
+                continue
+            if x.suffix.lower() in MD:
+                yield x
+            elif skipped is not None and (x == p or x.suffix.lower() in (".mdx", ".rst", ".adoc")):
+                skipped.append(str(x))
 
 
 def slug(heading: str) -> str:
@@ -36,47 +63,78 @@ def slug(heading: str) -> str:
     return text.replace(" ", "-")
 
 
+def closes(line, fence):
+    """A fence closes on the same mark, at least as long, with nothing after it."""
+    text = line.strip()
+    return len(text) >= len(fence) and set(text) == {fence[0]}
+
+
 def strip_code(text: str) -> str:
     """Blank out fenced blocks and inline code so links inside them are ignored."""
     out, fence = [], None
     for line in text.splitlines():
         m = FENCE.match(line.strip())
         if fence is None and m:
-            fence = m.group(1)[0]
+            fence = m.group(1)
             out.append("")
-        elif fence is not None and line.strip().startswith(fence * 3):
+        elif fence is not None and closes(line, fence):
             fence = None
             out.append("")
         else:
-            out.append("" if fence else re.sub(r"`[^`]*`", "", line))
+            out.append("" if fence else re.sub(r"(`+)(?!`).*?(?<!`)\1(?!`)", "", line))
     return "\n".join(out)
 
 
 def anchors(text: str):
-    return {slug(m.group(1)) for m in re.finditer(r"^#{1,6}\s+(.+?)\s*#*$", strip_code(text), re.M)}
+    """Heading anchors (a repeated heading gets -1 or -2 at the end) plus the ids set in HTML."""
+    body, seen, out = strip_code(text), {}, set()
+    for m in re.finditer(r"^#{1,6}\s+(.+?)\s*#*$", body, re.M):
+        name = slug(re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", m.group(1)))
+        out.add(f"{name}-{seen[name]}" if name in seen else name)
+        seen[name] = seen.get(name, 0) + 1
+    return out | {m.group(1).lower() for m in HTML_ID.finditer(body)}
 
 
-def check_links(files):
+def targets(body):
+    """(offset, target) of every link in the text, in order. A reference without a definition gives target None."""
+    found = [(m.start(), m.group(1)) for rx in (LINK,) for m in rx.finditer(body)]
+    found += [(m.start(), m.group(2)) for m in DEFINITION.finditer(body)]
+    found += [(m.start(), m.group(1) if m.group(1) is not None else m.group(2)) for m in HTML_LINK.finditer(body)]
+    known = {" ".join(m.group(1).lower().split()) for m in DEFINITION.finditer(body)}
+    for m in REFERENCE.finditer(body):
+        if known and " ".join(m.group(1).lower().split()) not in known:
+            found.append((m.start(), None))
+    return sorted(found, key=lambda f: f[0])
+
+
+def check_links(files, count=None):
     problems = []
     cache = {}
     for f in files:
-        text = f.read_text(encoding="utf-8", errors="ignore")
-        body = strip_code(text)
-        for no, line in enumerate(body.splitlines(), 1):
-            for m in LINK.finditer(line):
-                target = m.group(1) or m.group(2)
-                if re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I):
-                    continue
-                path, _, anchor = target.partition("#")
-                dest = f if not path else (f.parent / path).resolve()
-                if path and not dest.exists():
-                    problems.append(f"{f}:{no}: broken link {target}")
-                    continue
-                if anchor and dest.suffix.lower() in (".md", ".markdown") and dest.is_file():
-                    if dest not in cache:
-                        cache[dest] = anchors(dest.read_text(encoding="utf-8", errors="ignore"))
-                    if anchor.lower() not in cache[dest]:
-                        problems.append(f"{f}:{no}: missing anchor #{anchor} in {dest.name}")
+        body = strip_code(read_text(f))
+        for at, target in targets(body):
+            no = body.count("\n", 0, at) + 1
+            if target is None:
+                problems.append(f"{f}:{no}: reference link without a definition")
+                continue
+            target = target.strip("<>").strip()
+            if re.match(r"^(?:[a-z][a-z0-9+.-]*:|//)", target, re.I) or not target:
+                continue
+            if count is not None:
+                count.append(target)
+            path, _, anchor = target.partition("#")
+            path = path.partition("?")[0]
+            dest = f if not path else (f.parent / path).resolve()
+            if path and not dest.exists():
+                dest = (f.parent / urllib.parse.unquote(path)).resolve()
+            if path and not dest.exists():
+                problems.append(f"{f}:{no}: broken link {target}")
+                continue
+            if anchor and dest.suffix.lower() in MD and dest.is_file():
+                if dest not in cache:
+                    cache[dest] = anchors(read_text(dest))
+                if urllib.parse.unquote(anchor).lower() not in cache[dest]:
+                    problems.append(f"{f}:{no}: missing anchor #{anchor} in {dest.name}")
     return problems
 
 
@@ -85,10 +143,10 @@ def runnable_blocks(text: str):
     lines, i = text.splitlines(), 0
     while i < len(lines):
         m = FENCE.match(lines[i].strip())
-        if m and "runnable" in m.group(2).split():
-            fence, lang, start, body = m.group(1), (m.group(2).split() or ["txt"])[0], i + 1, []
+        if m and RUNNABLE.search(m.group(2)):
+            fence, lang, start, body = m.group(1), (re.split(r"[\s,{]+", m.group(2)) or ["txt"])[0], i + 1, []
             i += 1
-            while i < len(lines) and not lines[i].strip().startswith(fence):
+            while i < len(lines) and not closes(lines[i], fence):
                 body.append(lines[i])
                 i += 1
             yield start, lang, "\n".join(body) + "\n"
@@ -109,8 +167,11 @@ def fingerprint(text: str) -> str:
 
 def guard(export: pathlib.Path, doc: str, state: pathlib.Path, record: bool, out) -> int:
     """Refuse to overwrite a shared doc that a person edited since our last publish."""
-    data = json.loads(state.read_text(encoding="utf-8")) if state.exists() else {}
-    now = fingerprint(export.read_text(encoding="utf-8", errors="ignore"))
+    data = json.loads(read_text(state)) if state.exists() else {}
+    text = read_text(export)
+    if not normalise(text):
+        raise Stop(f"{export} is empty: export the doc again")
+    now = fingerprint(text)
     if record:
         data[doc] = now
         state.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -129,6 +190,14 @@ def guard(export: pathlib.Path, doc: str, state: pathlib.Path, record: bool, out
 
 
 def main(argv=None, out=sys.stdout) -> int:
+    try:
+        return run(argv, out)
+    except (Stop, OSError, ValueError) as e:
+        print(f"docs_check: nothing was checked: {e}", file=sys.stderr)
+        return 2
+
+
+def run(argv=None, out=sys.stdout) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("cmd", choices=["links", "extract", "guard"])
     ap.add_argument("paths", nargs="+")
@@ -142,9 +211,17 @@ def main(argv=None, out=sys.stdout) -> int:
             print("docs_check: guard needs one EXPORT file and --doc ID", file=sys.stderr)
             return 2
         return guard(pathlib.Path(args.paths[0]), args.doc, pathlib.Path(args.state), args.record, out)
-    files = list(md_files(args.paths))
+    skipped = []
+    files = list(md_files(args.paths, skipped))
+    if skipped:
+        print(f"NOT CHECKED: {len(skipped)} file(s) that are not .md: {', '.join(skipped[:5])}", file=out)
+    if not files:
+        raise Stop(f"no Markdown file in {', '.join(args.paths)}")
     if args.cmd == "links":
-        problems = check_links(files)
+        count = []
+        problems = check_links(files, count)
+        if not count:
+            print("note: these files hold no relative link or anchor", file=out)
         for p in problems:
             print(p, file=out)
         print(f"{len(files)} file(s), {len(problems)} problem(s)", file=out)
@@ -156,12 +233,14 @@ def main(argv=None, out=sys.stdout) -> int:
     dest.mkdir(parents=True, exist_ok=True)
     count = 0
     for f in files:
-        for start, lang, code in runnable_blocks(f.read_text(encoding="utf-8", errors="ignore")):
+        for start, lang, code in runnable_blocks(read_text(f)):
             count += 1
             name = f"{count:03d}-{f.stem}-L{start}.{EXT.get(lang.lower(), 'txt')}"
             (dest / name).write_text(code, encoding="utf-8")
             print(f"{dest / name}  <- {f}:{start} ({lang})", file=out)
     print(f"{count} runnable block(s) written to {dest}", file=out)
+    if not count:
+        raise Stop("no block is tagged runnable, so there is nothing to execute")
     return 0
 
 
