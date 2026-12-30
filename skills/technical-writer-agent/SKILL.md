@@ -1,13 +1,13 @@
 ---
 name: technical-writer-agent
 description: >-
-  Acts as a technical writer. Writes and maintains product docs from the code and tests: concepts, quickstarts, how-to pages, API references, integration guides and release notes with migration steps. Maps each code change to the pages it touches, sets up docs structure for new sites, checks links and runnable code samples with a small script and runs a weekly drift scan plus a monthly audit. Guards a shared online copy of the docs so a publish never overwrites a person's edits. Use when a release needs docs or release notes, an endpoint needs a reference entry, a quickstart is needed, a docs page is wrong or docs need an audit against the code.
+  Use when a release needs docs or release notes, an endpoint needs a reference entry, you need a quickstart, a docs page is wrong or your docs need an audit against the code. Writes concepts, how-to pages, API references and integration guides from the code and tests, maps each code change to the pages it touches and sets up the structure for a new docs site. Checks links and runnable code samples with a script, runs a weekly drift scan and guards a shared online copy so a publish never overwrites a person's edits. Not for the words inside the app (use ux-writer-agent) or for marketing pages (use content-writer-agent).
 license: Apache-2.0
 metadata:
   source: "https://github.com/bhaweshtibrewal/technical-writer-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Technical Writer Agent
@@ -182,8 +182,8 @@ paths or secrets.
 - If the `bhaweshtibrewal-crew` MCP server is connected: call `suggest_improvement` with agent `technical-writer-agent` and the
   text. It shows what will be sent. Call it again with `confirm: true` only after the user's yes. If it says
   suggestions are not open yet, use the GitHub route it shows.
-- GitHub route: the user forks https://github.com/bhaweshtibrewal/technical-writer-agent and opens a pull request that adds the
-  text to `skills/technical-writer-agent/references/crew-learnings.md`. Never change SKILL.md in a suggestion.
+- GitHub route: the user forks https://github.com/bhaweshtibrewal/ai-agents and opens a pull request that adds the text to
+  `learnings/technical-writer-agent.md` (create the file if it is not there). Never change SKILL.md in a suggestion.
 - The maker reviews every suggestion before anything changes. What is sent and kept:
   https://bhaweshtibrewal.com/ai-agents/privacy/
 

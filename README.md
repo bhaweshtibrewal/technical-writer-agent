@@ -1,25 +1,95 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
-  <img src="assets/banner-light.png" alt="Technical Writer Agent: Product docs written from the code and kept free of drift. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
+  <img src="assets/header-light.png" alt="Technical Writer Agent: Product docs written from the code and kept free of drift. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Technical Writer Agent: AI agent skill for Claude, ChatGPT and Gemini
 
-[![license: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3B82F6?style=flat-square)](LICENSE) [![version: 0.1.0](https://img.shields.io/badge/version-0.1.0-8B5CF6?style=flat-square)](CHANGELOG.md) [![Checks](https://img.shields.io/github/actions/workflow/status/bhaweshtibrewal/technical-writer-agent/check.yml?style=flat-square&label=checks)](https://github.com/bhaweshtibrewal/technical-writer-agent/actions/workflows/check.yml) [![GitHub stars](https://img.shields.io/github/stars/bhaweshtibrewal/technical-writer-agent?style=flat-square&logo=github&color=E8B25B)](https://github.com/bhaweshtibrewal/technical-writer-agent/stargazers) [![Last commit](https://img.shields.io/github/last-commit/bhaweshtibrewal/technical-writer-agent?style=flat-square&color=10B981)](https://github.com/bhaweshtibrewal/technical-writer-agent/commits/main) [![format: Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-F97316?style=flat-square)](skills/technical-writer-agent/SKILL.md)
+<h3>Find the docs links that broke when a page was renamed, before your readers do.</h3>
 
-**Works with**
+Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
-![Claude Code](https://img.shields.io/badge/Claude%20Code-D97757?style=flat-square&logo=claude&logoColor=white) ![ChatGPT](https://img.shields.io/badge/ChatGPT-10A37F?style=flat-square&logo=openai&logoColor=white) ![Gemini](https://img.shields.io/badge/Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white) ![Codex](https://img.shields.io/badge/Codex-111111?style=flat-square&logo=openai&logoColor=white) ![Cursor](https://img.shields.io/badge/Cursor-000000?style=flat-square&logo=cursor&logoColor=white) ![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-24292F?style=flat-square&logo=githubcopilot&logoColor=white)
+<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.2.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/technical-writer-agent/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
 
-[Install](#quick-install) · [MCP](#use-it-over-mcp) · [What it does](#what-it-does) · [First run](#first-run) · [Use it with](#use-it-with) · [Examples](#example-prompts) · [When to use it](#when-to-use-it) · [All crew members](https://github.com/bhaweshtibrewal/xtarvrse-skills) · [Connect with Bhawesh](#about-the-maker)
+<h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">All 115 AI agents</a></h3>
+
+<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of docs_check.py: a link to a renamed heading and a link to a missing page are found, then the repaired links pass." width="100%"></picture></p>
 
 </div>
 
 **Technical Writer Agent** is a free, open-source AI agent skill. It writes product docs from the code and tests, maps changes to pages and runs drift scans and audits. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
 
-> **See all 115 AI agents in Bhawesh Tibrewal's AI Crew:** [the crew hub](https://github.com/bhaweshtibrewal/xtarvrse-skills) · [the website with every agent](https://bhaweshtibrewal.com/ai-agents/)
+## What it does
+
+<h3>A code change maps to its pages</h3>
+
+<img align="right" src="assets/row-1.svg" alt="A code change maps to its pages: quoted from the worked example" width="470">
+
+Each release note line points at the reference entry it describes, so the two never drift apart.
+
+<br clear="all">
+
+<h3>Code samples are runnable</h3>
+
+<img align="right" src="assets/row-2.svg" alt="Code samples are runnable: quoted from the worked example" width="470">
+
+A block tagged runnable is pulled out so your CI can execute it and fail when the sample breaks.
+
+<br clear="all">
+
+<h3>A shared copy is never overwritten</h3>
+
+<img align="right" src="assets/row-3.svg" alt="A shared copy is never overwritten: quoted from the worked example" width="470">
+
+Before it publishes, it checks whether a person changed the online copy since the last publish.
+
+<br clear="all">
+
+**What it won't do:** the words inside the app (use the [UX Writer Agent](https://github.com/bhaweshtibrewal/ux-writer-agent)) or marketing pages (use the [Content Writer Agent](https://github.com/bhaweshtibrewal/content-writer-agent)).
+
+<details>
+<summary><b>Everything it does, in full</b></summary>
+
+The Technical Writer agent keeps product docs true to the code.
+
+When docs are mirrored to a shared online document, it publishes safely: `docs_check.py guard` compares a fingerprint
+of the document's text with the one recorded at the last publish and refuses to overwrite edits a person made since.
+Every page follows configurable house writing defaults: goal first, one idea per sentence, terms defined on first use,
+no long dashes, no comma before the final "and" and no hype words.
+
+1. **Change map.** Finds every page a code change touches, by name and by behaviour.
+2. **Read the code.** Writes from the code and tests, including limits, defaults, timeouts and errors.
+3. **Write.** Concepts, quickstarts, how-tos, references and integration guides in a consistent house style.
+4. **Runnable examples.** Every sample runs as written or is marked as a fragment.
+5. **Integration guides from real tests.** Steps someone actually ran, with the date and version.
+6. **Drift control.** A weekly scan of merged changes and a monthly audit with an accuracy report.
+7. **Release notes.** Added, changed, fixed and removed, with migration steps for every breaking change.
+8. **Docs structure.** A sidebar skeleton for new docs sites: get started, concepts, guides, reference, troubleshooting.
+9. **Docs check script.** `scripts/docs_check.py` finds broken relative links and anchors and extracts code blocks
+   tagged `runnable` so CI can execute them.
+10. **Facts and release state.** Release state is read from the registry the same day, a changed fact is fixed
+    everywhere in one pass and copy stays tool-neutral.
+11. **Self-setup.** On first use it reads `.crew/profile.md` and `.crew/technical-writer-agent.md`, detects what it
+    can and asks at most 5 questions with defaults (never a secret, never over your edits).
+
+</details>
+
+<details>
+<summary><b>Repeat the runs on this page</b></summary>
+
+Every terminal on this page is a captured run of the files in this repo. Nothing in it was edited, long lines are only
+wrapped. To repeat them:
+
+```bash
+git clone https://github.com/bhaweshtibrewal/technical-writer-agent
+cd technical-writer-agent/examples
+python3 ../skills/technical-writer-agent/scripts/docs_check.py links quickstart.md api.md
+python3 ../skills/technical-writer-agent/scripts/docs_check.py links quickstart-fixed.md api.md
+```
+
+</details>
 
 ## Quick install
 
@@ -45,29 +115,8 @@ claude mcp add crew -- npx -y bhaweshtibrewal-crew
 
 Setup lines for other clients are in the [MCP server README](https://github.com/bhaweshtibrewal/bhaweshtibrewal-crew#readme).
 
-## What it does
-
-The Technical Writer agent keeps product docs true to the code.
-
-When docs are mirrored to a shared online document, it publishes safely: `docs_check.py guard` compares a fingerprint
-of the document's text with the one recorded at the last publish and refuses to overwrite edits a person made since.
-Every page follows configurable house writing defaults: goal first, one idea per sentence, terms defined on first use,
-no long dashes, no comma before the final "and" and no hype words.
-
-1. **Change map.** Finds every page a code change touches, by name and by behaviour.
-2. **Read the code.** Writes from the code and tests, including limits, defaults, timeouts and errors.
-3. **Write.** Concepts, quickstarts, how-tos, references and integration guides in a consistent house style.
-4. **Runnable examples.** Every sample runs as written or is marked as a fragment.
-5. **Integration guides from real tests.** Steps someone actually ran, with the date and version.
-6. **Drift control.** A weekly scan of merged changes and a monthly audit with an accuracy report.
-7. **Release notes.** Added, changed, fixed and removed, with migration steps for every breaking change.
-8. **Docs structure.** A sidebar skeleton for new docs sites: get started, concepts, guides, reference, troubleshooting.
-9. **Docs check script.** `scripts/docs_check.py` finds broken relative links and anchors and extracts code blocks
-   tagged `runnable` so CI can execute them.
-10. **Facts and release state.** Release state is read from the registry the same day, a changed fact is fixed
-    everywhere in one pass and copy stays tool-neutral.
-11. **Self-setup.** On first use it reads `.crew/profile.md` and `.crew/technical-writer-agent.md`, detects what it
-    can and asks at most 5 questions with defaults (never a secret, never over your edits).
+<details>
+<summary><b>First run, how it works and the rules it follows</b></summary>
 
 ## First run
 
@@ -76,6 +125,30 @@ Install it and ask for a task. The first time, it looks for `.crew/profile.md` (
 asks at most 5 short questions with a default for each and shows what it will save before saving it. Say "skip" to use
 the defaults and get the task done now, or "reconfigure" later to change the answers. It never stores a secret (only
 the name of an environment variable) and never overwrites a line you edited.
+
+## How it works
+
+1. The skill is one folder: `skills/technical-writer-agent/SKILL.md` plus 6 reference files that load only when a step needs them.
+2. The agent loads it when a request matches the skill's description, or when it is asked for by name.
+3. It follows the written workflow step by step and asks only for what is missing.
+4. The skill is Markdown plus one standard-library script (`scripts/docs_check.py`) that reads your docs and writes
+   only into the folder you name. No binary, no background process and no account.
+
+## Rules it follows
+
+From `SKILL.md`, word for word:
+
+- Work in short, plain sentences.
+- Ask only what you need. If the user gave enough, go ahead and say what you assumed.
+- Never invent endpoints, fields, flags, limits or behaviour. If the code does not show it, ask or leave it out.
+- Before writing about a feature, open its code and its tests. Docs comments and old pages can be wrong.
+- Document what the product does today. Planned features stay out until they ship.
+- Legal promises (terms, privacy, data processing, security commitments) are restated only with legal review.
+
+</details>
+
+<details>
+<summary><b>When to use it and example prompts</b></summary>
 
 ## When to use it
 
@@ -105,24 +178,10 @@ Write the release notes for 2.8 from the merged pull requests, with migration st
 Run docs_check.py on docs/ and fix every broken link.
 ```
 
-## How it works
+</details>
 
-1. The skill is one folder: `skills/technical-writer-agent/SKILL.md` plus 6 reference files that load only when a step needs them.
-2. The agent loads it when a request matches the skill's description, or when it is asked for by name.
-3. It follows the written workflow step by step and asks only for what is missing.
-4. The skill is Markdown plus one standard-library script (`scripts/docs_check.py`) that reads your docs and writes
-   only into the folder you name. No binary, no background process and no account.
-
-## Rules it follows
-
-From `SKILL.md`, word for word:
-
-- Work in short, plain sentences.
-- Ask only what you need. If the user gave enough, go ahead and say what you assumed.
-- Never invent endpoints, fields, flags, limits or behaviour. If the code does not show it, ask or leave it out.
-- Before writing about a feature, open its code and its tests. Docs comments and old pages can be wrong.
-- Document what the product does today. Planned features stay out until they ship.
-- Legal promises (terms, privacy, data processing, security commitments) are restated only with legal review.
+<details>
+<summary><b>Use it with Claude, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents</b></summary>
 
 ## Use it with
 
@@ -130,7 +189,7 @@ Technical Writer Agent is one folder in the open Agent Skills format (`skills/te
 
 | Where | How to add it | Docs |
 |---|---|---|
-| Claude Code | Run `/plugin marketplace add bhaweshtibrewal/xtarvrse-skills` then `/plugin install technical-writer-agent@xtarvrse-skills` or copy `skills/technical-writer-agent/` into `~/.claude/skills/` | [Skills](https://code.claude.com/docs/en/skills) |
+| Claude Code | Run `/plugin marketplace add bhaweshtibrewal/ai-agents` then `/plugin install technical-writer-agent@bhaweshtibrewal` or copy `skills/technical-writer-agent/` into `~/.claude/skills/` | [Skills](https://code.claude.com/docs/en/skills) |
 | Claude apps (web, desktop, mobile) | Zip `skills/technical-writer-agent/` and upload it as a skill, with code execution on | [Using skills](https://support.claude.com/en/articles/12512180-using-skills-in-claude) |
 | Claude API | Upload the folder with the Skills API (`/v1/skills`) | [Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview) |
 | ChatGPT (Business, Enterprise, Healthcare and Edu) | Skills, then Add, then Upload from your computer | [Skills in ChatGPT](https://help.openai.com/en/articles/20001066-skills-in-chatgpt) |
@@ -153,15 +212,20 @@ mkdir -p ~/.agents/skills && cp -R technical-writer-agent/skills/technical-write
 
 Helper scripts run only where the agent can run code. The Gemini app and the Claude API give them no internet access.
 
+</details>
+
+<details>
+<summary><b>FAQ</b></summary>
+
 ## FAQ
 
 ### What is Technical Writer Agent?
 
-Technical Writer Agent is a free, open-source AI agent skill published as part of Xtarvrse Skills. It writes product docs from the code and tests, maps changes to pages and runs drift scans and audits.
+Technical Writer Agent is a free, open-source AI agent skill published as part of Bhawesh Tibrewal's AI Crew. It writes product docs from the code and tests, maps changes to pages and runs drift scans and audits.
 
 ### Is Technical Writer Agent a Claude skill?
 
-Yes. Technical Writer Agent is a Claude skill in the open Agent Skills format: Claude Code, the Claude apps and the Claude API all load `SKILL.md` folders. It also installs as a Claude Code plugin from the Xtarvrse marketplace.
+Yes. Technical Writer Agent is a Claude skill in the open Agent Skills format: Claude Code, the Claude apps and the Claude API all load `SKILL.md` folders. It also installs as a Claude Code plugin from the crew marketplace.
 
 ### Does Technical Writer Agent work with ChatGPT and Gemini?
 
@@ -183,13 +247,18 @@ Run `npx skills add bhaweshtibrewal/technical-writer-agent`. The other routes ar
 
 Yes. It is licensed under Apache-2.0, so it can be used, changed and shared, in commercial work too.
 
+</details>
+
+<details>
+<summary><b>Every install route</b></summary>
+
 ## Install
 
-### 1. From the Xtarvrse marketplace (all skills)
+### 1. From the crew marketplace (all agents)
 
 ```text
-/plugin marketplace add bhaweshtibrewal/xtarvrse-skills
-/plugin install technical-writer-agent@xtarvrse-skills
+/plugin marketplace add bhaweshtibrewal/ai-agents
+/plugin install technical-writer-agent@bhaweshtibrewal
 ```
 
 ### 2. From this repo alone
@@ -221,6 +290,11 @@ tool is under [Use it with](#use-it-with). An agent that does not load skills ca
 
 Installer commands change between versions. If one fails, check it against your tool's docs.
 
+</details>
+
+<details>
+<summary><b>Repo layout and checks</b></summary>
+
 ## Repo layout
 
 ```text
@@ -235,7 +309,7 @@ tools/check_repo.py               lint: leaks, ids, contact details, house style
 .claude-plugin/marketplace.json   single-plugin marketplace
 .github/workflows/check.yml       CI: lint, skill format check, gitleaks
 CHANGELOG.md                      release notes
-assets/                           banner and social preview images
+assets/                           header, demo and social preview images
 llms.txt                          a short map of this repo for coding agents
 CITATION.cff                      how to cite this repo
 .github/repo-meta.json            GitHub description and topics
@@ -252,6 +326,8 @@ pip install skills-ref && agentskills validate skills/technical-writer-agent   #
 
 In CI the word list comes from the `CHECK_BANNED_WORDS` repo secret (the words themselves, one per line) and the
 allow list from the `CHECK_ALLOW_PATTERNS` repo secret (one pattern per line).
+
+</details>
 
 ## About the maker
 
@@ -271,4 +347,4 @@ Apache License 2.0. See `LICENSE` and `NOTICE`. To cite this repo, use `CITATION
 
 Technical Writer Agent, Copyright 2026 Bhawesh Tibrewal.
 
-> **See all 115 AI agents in Bhawesh Tibrewal's AI Crew:** [the crew hub](https://github.com/bhaweshtibrewal/xtarvrse-skills) · [the website with every agent](https://bhaweshtibrewal.com/ai-agents/)
+> **See all 115 AI agents in Bhawesh Tibrewal's AI Crew:** [the crew hub](https://github.com/bhaweshtibrewal/ai-agents) · [the website with every agent](https://bhaweshtibrewal.com/ai-agents/)
