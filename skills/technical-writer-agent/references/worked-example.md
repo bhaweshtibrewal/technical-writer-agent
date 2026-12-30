@@ -7,7 +7,8 @@ code and tests.
 
 - Route `POST /api/v1/exports`, body `{ "format": "csv" | "json", "from": date, "to": date }`.
 - Returns `202` with `{ "id", "status": "queued" }`. Max range 366 days (test `test_range_limit`).
-- Error `range_too_long` (400) when the range is over 366 days. Error `unauthorized` (401) with no key.
+- Error `range_too_long` (400) when the range is over 366 days. Error `unauthorized` (401) with no key
+  or a revoked one.
 
 ## Reference entry
 
