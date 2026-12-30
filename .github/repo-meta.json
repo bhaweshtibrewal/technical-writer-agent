@@ -1,6 +1,6 @@
 {
   "description": "Technical Writer Agent: a free, open-source AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It writes and maintains product docs from the code and tests: concepts, quickstarts, how-to pages, API references, integration guides and release notes with migration steps. Apache-2.0.",
-  "homepage": "https://bhaweshtibrewal.github.io/xtarvrse-skills/technical-writer-agent/",
+  "homepage": "https://bhaweshtibrewal.com/ai-agents/technical-writer-agent/",
   "topics": [
     "documentation",
     "technical-writing",
