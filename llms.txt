@@ -5,7 +5,7 @@
 Technical Writer Agent is part of Bhawesh Tibrewal's AI Crew (https://github.com/bhaweshtibrewal/ai-agents).
 Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/technical-writer-agent. Apache-2.0. See NOTICE.
 Made by Bhawesh Tibrewal (https://github.com/bhaweshtibrewal). Help: https://www.linkedin.com/in/bhaweshtibrewal
-Licence: Apache-2.0. Version: 0.4.1. The skill file is the source of truth for the workflow.
+Licence: Apache-2.0. Version: 0.5.0. The skill file is the source of truth for the workflow.
 
 Self-setup: on first use it reads .crew/profile.md and .crew/technical-writer-agent.md, detects what it can and asks at most 5 questions with defaults; "reconfigure" asks again.
 
@@ -28,6 +28,9 @@ Self-setup: on first use it reads .crew/profile.md and .crew/technical-writer-ag
 - [release-notes.md](https://github.com/bhaweshtibrewal/technical-writer-agent/blob/main/skills/technical-writer-agent/references/release-notes.md): reference the skill loads on demand
 - [worked-example.md](https://github.com/bhaweshtibrewal/technical-writer-agent/blob/main/skills/technical-writer-agent/references/worked-example.md): reference the skill loads on demand
 - [facts-and-release-state.md](https://github.com/bhaweshtibrewal/technical-writer-agent/blob/main/skills/technical-writer-agent/references/facts-and-release-state.md): reference the skill loads on demand
+- [docs_drift.py](https://github.com/bhaweshtibrewal/technical-writer-agent/blob/main/skills/technical-writer-agent/scripts/docs_drift.py): standard-library script the skill runs
+- [docs_check.py](https://github.com/bhaweshtibrewal/technical-writer-agent/blob/main/skills/technical-writer-agent/scripts/docs_check.py): standard-library script the skill runs
+- [publish-with-edit-guard.md](https://github.com/bhaweshtibrewal/technical-writer-agent/blob/main/skills/technical-writer-agent/references/publish-with-edit-guard.md): reference the skill loads on demand
 
 ## Install
 

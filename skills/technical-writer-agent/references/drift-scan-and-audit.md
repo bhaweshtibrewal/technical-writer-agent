@@ -1,35 +1,27 @@
-# Drift scan and audit
+# The weekly look and the audit
 
-## Weekly drift scan
+## Weekly, ten minutes
 
-1. List the code changes merged this week. Focus on routes, commands, settings, limits, errors and anything a user
-   sees.
-2. For each change, run the change-to-pages map.
-3. Fix small drifts directly. Open a task for larger rewrites.
-4. Log: changes scanned, pages fixed, tasks opened.
+1. Run `docs_drift.py` with the saved command (`drift_command`). Fix ANOTHER DEFAULT and IN THE DOCS, NOT IN THE CODE at once.
+2. Run `docs_check.py links docs`.
+3. Read the titles of what was merged this week. A change of behaviour with no new name is not on any list: use
+   `references/change-to-pages-map.md` for it.
 
-## Monthly audit
+## What no script finds, once a month
 
-1. **Counts.** Compare counts the docs state with the code: number of endpoints, tools, commands, supported
-   integrations, plans or regions. Counts drift silently.
-2. **Reference completeness.** Every public endpoint, command or setting in the code has a reference entry. Every
-   reference entry still exists in the code.
-3. **Examples.** Run each quickstart and a sample of how-to pages end to end.
-4. **Links.** Run `python3 -I scripts/docs_check.py links docs` for internal links and anchors. Spot-check external
-   links by hand.
-5. **Screenshots.** Spot-check against the current interface.
-6. **Integration guides.** Check the tested date. Re-test any older than the agreed window or after a major version of
-   the outside tool.
+- **Counts in words.** "Works with 12 tools", "three plans". Count them in the code.
+- **Fields.** Request and response fields of the five routes used most, against the tests.
+- **The quickstart.** Run it from an empty folder with a new key. Note where you had to guess.
+- **Screenshots** against the current screens.
+- **Integration guides.** The tested date. Older than a major version of the other tool: test again or say so on the page.
 
-## Accuracy report
+## Report
 
 ```
 DOCS AUDIT, <date>
-PAGES CHECKED: <n>
-OUT OF STEP:
-- <page> | <line or section> | <what the code does> | <fix>
-MISSING REFERENCE: <items>
-STALE GUIDES: <guides and their tested date>
-FIXED THIS AUDIT: <n>
-OPEN: <tasks>
+READ: <n> code files, <n> docs files. NOT COMPARED: <kinds the script found none of>
+WRONG: <page and line> | <what the code does> | <fix>
+MISSING: <names>
+OLD GUIDES: <guide and its tested date>
+OPEN: <what the code did not answer>
 ```

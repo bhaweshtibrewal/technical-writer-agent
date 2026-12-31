@@ -1,6 +1,6 @@
 {
   "name": "technical-writer-agent",
-  "description": "Use when a release needs docs or release notes, an endpoint needs a reference entry, you need a quickstart, a docs page is wrong or your docs need an audit against the code. Writes concepts, how-to pages, API references and integration guides from the code and tests, maps each code change to the pages it touches and sets up the structure for a new docs site. Checks links and runnable code samples with a script, runs a weekly drift scan and guards a shared online copy so a publish never overwrites a person's edits. Not for the words inside the app (use ux-writer-agent) or for marketing pages (use content-writer-agent).",
+  "description": "Use when a release needs docs or release notes, an endpoint needs a reference entry, you need a quickstart, a docs page is wrong or your docs need an audit against the code. A script lists the routes, flags, variables and error codes that are in the code and not in the docs, those the docs promise and the code no longer has and the defaults that differ. Writes concepts, how-to pages, API references and integration guides from the code and tests, checks links and runnable samples and guards a shared online copy so a publish never overwrites a person's edits. Not for the words inside the app (use ux-writer-agent) or for marketing pages (use content-writer-agent).",
   "owner": {
     "name": "Bhawesh Tibrewal"
   },
@@ -8,7 +8,7 @@
     {
       "name": "technical-writer-agent",
       "source": "./",
-      "description": "Use when a release needs docs or release notes, an endpoint needs a reference entry, you need a quickstart, a docs page is wrong or your docs need an audit against the code. Writes concepts, how-to pages, API references and integration guides from the code and tests, maps each code change to the pages it touches and sets up the structure for a new docs site. Checks links and runnable code samples with a script, runs a weekly drift scan and guards a shared online copy so a publish never overwrites a person's edits. Not for the words inside the app (use ux-writer-agent) or for marketing pages (use content-writer-agent)."
+      "description": "Use when a release needs docs or release notes, an endpoint needs a reference entry, you need a quickstart, a docs page is wrong or your docs need an audit against the code. A script lists the routes, flags, variables and error codes that are in the code and not in the docs, those the docs promise and the code no longer has and the defaults that differ. Writes concepts, how-to pages, API references and integration guides from the code and tests, checks links and runnable samples and guards a shared online copy so a publish never overwrites a person's edits. Not for the words inside the app (use ux-writer-agent) or for marketing pages (use content-writer-agent)."
     }
   ]
 }

@@ -2,6 +2,14 @@
 
 All notable changes to Technical Writer are listed here. Versions follow semantic versioning.
 
+## v0.5.0
+
+- New: `docs_drift.py` compares the code with the docs, both ways: routes, command flags, environment variables and error codes.
+  Defaults that differ are listed too. Each line has its file and line number. Tests included.
+- New example: `examples/drift/`, an invented export API before and after.
+- `SKILL.md` is shorter, starts with the drift list and is written for one founder.
+- The monthly audit is down to what no script finds.
+
 ## v0.4.1
 
 Fixes to `docs_check.py`. Some of these gave a false "all good", so run `links` again on docs you passed before.
