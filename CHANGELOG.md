@@ -2,6 +2,10 @@
 
 All notable changes to Technical Writer are listed here. Versions follow semantic versioning.
 
+## v0.5.1
+
+- Fixed: `docs_drift.py` said nothing when the code has `RATE_LIMIT_PER_MINUTE = 60` and the docs say "100 requests per minute". Names with "per minute", "per hour" and the like are compared now, also when the docs write "100 req/min" or "a minute" and when the number is the default of an environment variable. **Docs that were clean can show a difference now.**
+
 ## v0.5.0
 
 - New: `docs_drift.py` compares the code with the docs, both ways: routes, command flags, environment variables and error codes.

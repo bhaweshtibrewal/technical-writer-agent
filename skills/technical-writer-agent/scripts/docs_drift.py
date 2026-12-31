@@ -176,6 +176,8 @@ class Code:
                 d = ENV_DEFAULT.match(text[m.end():m.end() + 40])
                 if d and value_of(d.group(1)) is not None:
                     self.defaults.setdefault(name, (value_of(d.group(1)), at(m)))
+                    if "per" in split_name(name) and set(split_name(name)) & LIMIT_WORD:
+                        self.consts.append((name, split_name(name), value_of(d.group(1)), at(m)))
         self.flags(text, at)
         for rx in ERROR:
             for m in rx.finditer(text):
@@ -293,6 +295,18 @@ def numbers(line):
     return [(float(re.sub(r"[ ,]", "", m.group(1))), (m.group(2) or "").lower(), m.group(0).strip()) for m in DOC_NUMBER.finditer(line)]
 
 
+def says_rate(parts, line):
+    """Does the text speak of the rate a name such as RATE_LIMIT_PER_MINUTE means? Only one word such as "rate" or "max" may be missing."""
+    line = re.sub(r"\s*/\s*(?=(?:min|sec|hour|day|s\b|h\b))|\b(?:an?|each|every)\s+(?=minute|second|hour|day)", " per ", line.lower())
+    line = re.sub(r"\bper (?:1 |one )?(min|sec|hr|s|h)(?:ute|ond|our)?\b", lambda m: "per " + {"m": "minute", "s": "second", "h": "hour"}[m.group(1)[0]], line)
+    said = {w[:5] for w in re.findall(r"[a-z]{3,}", line)}
+    at = parts.index("per")
+    period = {"min": "minute", "sec": "second", "hr": "hour"}.get("".join(parts[at + 1:at + 2]), "".join(parts[at + 1:at + 2]))
+    rest = parts[:at] + parts[at + 2:]
+    gone = [p for p in rest if p[:5] not in said]
+    return f"per {period}" in line and len(rest) > 1 and len(gone) <= 1 and set(gone) <= LIMIT_WORD | WEAK
+
+
 def compare(code, docs, ignore=()):
     raw = "\n".join(code.raw)
 
@@ -333,18 +347,24 @@ def compare(code, docs, ignore=()):
         same_name.setdefault(name, []).append((value, src, parts))
     for name, found in same_name.items():
         value, src, parts = found[0]
-        unit = next((p for p in reversed(parts) if p in UNITS and p not in ("min", "s", "b")), "")
+        rate = "per" in parts[:-1]
+        unit = "" if rate else next((p for p in reversed(parts) if p in UNITS and p not in ("min", "s", "b")), "")
         strong = {p[:5] for p in parts if p not in WEAK and p not in UNITS and len(p) > 2}
         if len({v for v, _, _ in found}) > 1 or ignored(name):
             continue  # two limits with one name: nobody can tell which the docs mean
         rows = []
         for where, line, _, fence in docs.lines:
+            if rate and not has_word(line, name):  # one sentence at a time: a long line holds numbers of other things
+                line = next((s for s in re.split(r"(?<=[.!?;])\s+", line) if says_rate(parts, s)), "")
             named = has_word(line, name)
             stems = {w.lower()[:5] for w in re.findall(r"[A-Za-z]{3,}", line)}
-            if fence or not named and (not unit or "per" in parts or not strong or not strong <= stems or not LIMIT_SAID.search(line)):
+            if fence or not named and not (says_rate(parts, line) if rate else unit and strong and strong <= stems and LIMIT_SAID.search(line)):
                 continue
+            if any(o[0] == name and o[-1] == where for o in other):
+                continue  # already listed as another default
             got = [(n, u, t) for n, u, t in numbers(line.replace(name, " ")) if not unit or u in UNITS and UNITS[u][0] == UNITS[unit][0]]
-            if len(got) == 1 or named and got:
+            got = [g for g in got if not rate or UNITS.get(g[1], ("",))[0] != "ms"]  # in "100 requests per 1 minute" the 1 is not the limit
+            if len(got) == 1 or (named or rate) and got:
                 rows.append((where, got))
         goal = in_unit(value, unit)
         right = [w for w, got in rows if any(in_unit(n, u) == goal or not unit and value in (n, in_unit(n, u)[0], in_unit(n, u)[0] / 1000) for n, u, _ in got)]

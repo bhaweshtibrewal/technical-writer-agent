@@ -98,3 +98,31 @@ def test_nothing_to_compare_is_never_all_good():
 
 def test_ignore_keeps_internal_names_out():
     assert run({"a.js": "app.get('/internal/ping', f)\n"}, {"r.md": "x"}, "--ignore", "/internal")[0] == 0
+
+
+def test_a_rate_limit_said_in_words():
+    """A blind reader of 2026-12-31: 60 in the code against "100 requests per minute" in the docs gave no line."""
+    docs = "`GET /a`\n\nThe rate limit is 100 requests per minute.\n"
+    for code in ("RATE_LIMIT_PER_MINUTE = 60\n", "RATE_LIMIT_PER_MINUTE = int(os.environ.get('RATE_LIMIT_PER_MINUTE', '60'))\n"):
+        got, out = run({"a.py": "@app.get('/a')\ndef a(): ...\n" + code}, {"r.md": docs + "Set `RATE_LIMIT_PER_MINUTE` to change it.\n"})
+        assert got == 1 and "RATE_LIMIT_PER_MINUTE is 60" in out and "the docs say 100 (docs/r.md:3)" in out and "1 difference(s)" in out, out
+    js = {"a.ts": "app.get('/a', f)\nexport const rateLimitPerMinute = 60;\n"}
+    assert "rateLimitPerMinute is 60" in run(js, {"r.md": docs})[1]
+    assert "MAX_REQUESTS_PER_HOUR is 1,000" in run({"a.py": "@app.get('/a')\ndef a(): ...\nMAX_REQUESTS_PER_HOUR = 1_000\n"},
+                                                   {"r.md": "`GET /a`: you can send up to 500 requests per hour.\n"})[1]
+
+
+def test_a_rate_limit_in_short_words():
+    code = {"a.py": "@app.get('/a')\ndef a(): ...\nRATE_LIMIT_PER_MINUTE = 60\n"}
+    for line in ("Rate limit: 100 req/min.", "We limit you to 100 requests a minute.", "The rate limit is 100 requests per 1 minute.",
+                 "| `RATE_LIMIT_PER_MINUTE` | 100 |", "The limit per minute is 100, then you get error 429."):
+        got, out = run(code, {"r.md": f"`GET /a`\n\n{line}\n"})
+        assert got == 1 and "RATE_LIMIT_PER_MINUTE is 60 in the code" in out and "the docs say 100" in out, (line, out)
+
+
+def test_a_rate_limit_that_is_right_or_of_something_else_is_quiet():
+    code = {"a.py": "@app.get('/a')\ndef a(): ...\nRATE_LIMIT_PER_MINUTE = 60\n"}
+    for line in ("The rate limit is 60 requests per minute.", "The rate limit is 60 requests per minute on Free and 100 on Pro.",
+                 "Uploads are limited to 5 files per hour.", "Each page loads 3 pictures per minute.", "See the rate limit per minute below."):
+        got, out = run(code, {"r.md": f"`GET /a`\n\n{line}\n"})
+        assert got == 0, (line, out)
