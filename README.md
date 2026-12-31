@@ -23,23 +23,6 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 ## What it does
 
-**Your docs say 60 seconds. The code says 30.** One script reads both and lists what a reader will trip over:
-
-```text
-$ python3 -I ../../skills/technical-writer-agent/scripts/docs_drift.py --code src --docs docs
-ANOTHER DEFAULT
-  --timeout is 30 in the code (src/cli.py:7), the docs say 60 (docs/reference.md:24)
-IN THE DOCS, NOT IN THE CODE
-  route       POST /api/v1/exports/{id}/retry  (docs/reference.md:15)
-  flag        --quiet  (docs/reference.md:25)
-IN THE CODE, NOT IN THE DOCS
-  route       DELETE /api/v1/exports/{id}  (src/api.py:25)
-  error code  export_running  (src/api.py:16)
-```
-
-Shortened, from `examples/drift/`. It reads routes, command flags, environment variables, error codes and the numbers behind defaults and
-limits in the common web frameworks. It never opens a real `.env` file.
-
 <h3>Code samples are runnable</h3>
 
 <img align="right" src="assets/row-2.svg" alt="Code samples are runnable: quoted from the worked example" width="470">
@@ -58,12 +41,29 @@ Before it publishes, it checks whether a person changed the online copy since th
 
 **What it won't do:** the words inside the app (use the [UX Writer Agent](https://github.com/bhaweshtibrewal/ux-writer-agent)) or marketing pages (use the [Content Writer Agent](https://github.com/bhaweshtibrewal/content-writer-agent)).
 
+<details>
+<summary><b>Everything it does, in full</b></summary>
+
+**Your docs say 60 seconds. The code says 30.** One script reads both and lists what a reader will trip over:
+
+```text
+$ python3 -I ../../skills/technical-writer-agent/scripts/docs_drift.py --code src --docs docs
+ANOTHER DEFAULT
+  --timeout is 30 in the code (src/cli.py:7), the docs say 60 (docs/reference.md:24)
+IN THE DOCS, NOT IN THE CODE
+  route       POST /api/v1/exports/{id}/retry  (docs/reference.md:15)
+  flag        --quiet  (docs/reference.md:25)
+IN THE CODE, NOT IN THE DOCS
+  route       DELETE /api/v1/exports/{id}  (src/api.py:25)
+  error code  export_running  (src/api.py:16)
+```
+
+Shortened, from `examples/drift/`. It reads routes, command flags, environment variables, error codes and the numbers behind defaults and
+limits in the common web frameworks. It never opens a real `.env` file.
+
 **What the scripts do not see:** `docs_drift.py` knows names by common patterns, not by running the code. It misses routes built from
 variables or by Rails `resources` and request or response fields. It says which kinds it found none of. `docs_check.py` never opens links to other sites, and on a Mac or Windows a link in the wrong case (`Guide.md` for `guide.md`) passes although it breaks on a Linux host.
 It reads `.md` and `.markdown` files only and does not see links that a site builder makes from a menu file.
-
-<details>
-<summary><b>Everything it does, in full</b></summary>
 
 The Technical Writer agent keeps product docs true to the code.
 
