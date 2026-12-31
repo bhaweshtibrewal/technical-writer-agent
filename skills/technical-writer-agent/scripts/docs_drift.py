@@ -19,12 +19,14 @@ Exit codes: 0 no difference, 1 differences, 2 nothing was compared.
 """
 import argparse
 import ast
+import bisect
 import json
 import operator
 import os
 import pathlib
 import re
 import sys
+import unicodedata
 
 CODE = {".py", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".mts", ".tsx", ".go", ".rb", ".php", ".java", ".kt", ".rs", ".ex", ".exs", ".cs", ".vue", ".svelte"}
 DOCS = {".md", ".markdown", ".mdx", ".rst", ".adoc", ".txt", ".html"}
@@ -46,23 +48,23 @@ ROUTES = [
     re.compile(rf"\bHandle(?:Func)?\(\s*\"(?:(?P<v>[A-Z]+) )?(/[^\"\s]*)\""),
     re.compile(rf"\bRoute::(?P<v>{VERBS}|any)\(\s*{Q}(/?[^\"'`\s]*){Q}"),
     re.compile(rf"@(?P<v>Get|Post|Put|Patch|Delete|Request)Mapping\(\s*(?:value\s*=\s*|path\s*=\s*)?\"(/[^\"]*)\""),
-    re.compile(rf"^\s*(?P<v>{VERBS})\s+{PATH}", re.M),
+    re.compile(rf"^[ \t]*(?P<v>{VERBS})\s+{PATH}", re.M),
     re.compile(rf"\bpath\(\s*{Q}((?:[\w<>:.-]+/)+){Q}\s*,"),
 ]
-PREFIX = re.compile(rf"(?:APIRouter|Blueprint)\([^)]*?(?:url_)?prefix\s*=\s*{PATH}")
+PREFIX = re.compile(rf"(?:APIRouter|Blueprint)\([^)]{{0,2000}}?(?:url_)?prefix\s*=\s*{PATH}")
 NEXT_EXPORT = re.compile(r"export\s+(?:async\s+)?(?:function|const)\s+(GET|POST|PUT|PATCH|DELETE)\b")
 ENV = re.compile(rf"(?:process\.env\.|import\.meta\.env\.|Bun\.env\.)([A-Z][A-Z0-9_]+)|(?:process\.env|import\.meta\.env|os\.environ|ENV)\[\s*{Q}([A-Z][A-Z0-9_]+){Q}"
                  rf"|(?:os\.environ\.get|os\.getenv|os\.Getenv|os\.LookupEnv|ENV\.fetch|Deno\.env\.get|System\.getenv|env::var|\bgetenv|\benv)\(\s*{Q}([A-Z][A-Z0-9_]+){Q}")
 ENV_DEFAULT = re.compile(rf"^\]?\)?\s*(?:,|\|\||\?\?)\s*{Q}?(\d[\d_.]*){Q}?")
 FLAG = re.compile(rf"(?:add_argument|\boption|\.requiredOption|\bOption|\bArgument)\((?P<args>(?:[^()]|\([^()]*\))*)\)", re.S)
-YARGS = re.compile(rf"\.option\(\s*{Q}([a-z][\w-]+){Q}\s*,\s*\{{(?P<args>[^}}]*)\}}", re.S)
+YARGS = re.compile(rf"\.option\(\s*{Q}([a-z][\w-]+){Q}\s*,\s*\{{(?P<args>[^}}]{{0,5000}})\}}", re.S)
 GO_FLAG = re.compile(r"\b(?:flag|[fF]lags\(\)|fs|flagSet)\.(?:String|Int|Bool|Duration|Float64|StringSlice)(?:Var)?P?\((?:&[\w.]+,\s*)?\"([a-z][\w-]*)\"(?:,\s*\"\w?\")?,\s*(?P<d>[^,]+),")
 LONG = re.compile(r"(?<![\w-])--([a-zA-Z][\w-]*)")
 CODE_NAME = r"([a-z][a-z0-9]*(?:[_-][a-z0-9]+)+|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)"
 ERROR = [re.compile(rf"\b(?:code|error_?[cC]ode|error|err)[\"']?\s*[:=]\s*{Q}{CODE_NAME}{Q}"),
          re.compile(rf"(?:raise|throw|new|return|abort)\b[^\n;]{{0,40}}?(?:Error|Exception|Problem|abort|fail)\w*\((?:[^\n]{{0,60}}?[,=:]\s*)?{Q}{CODE_NAME}{Q}")]
-CONST = re.compile(r"^\s*(?:export\s+)?(?:const|let|var|static|final|public|private|int|long)?\s*(?:(?:static|final|int|long)\s+)*"
-                   r"([A-Za-z_]\w*)(?:\s*:\s*\w+)?\s*[:=]\s*(\d[\d_]*(?:\.\d+)?(?:\s*[*+]\s*\d[\d_]*(?:\.\d+)?)*)\s*[,;]?\s*(?:#.*|//.*)?$", re.M)
+CONST = re.compile(r"^[ \t]*(?:(?:export|const|let|var|static|final|public|private|int|long)[ \t]+)*"
+                   r"([A-Za-z_]\w*)(?:\s*:\s*\w+)?\s*[:=]\s*(\d[\d_]*(?:\.\d+)?(?:\s*[*+]\s*\d[\d_]*(?:\.\d+)?)*)[ \t]*(?:[,;][ \t]*)?(?:#.*|//.*)?$", re.M)
 LIMIT_WORD = {"max", "min", "limit", "timeout", "retries", "retry", "ttl", "quota", "default", "expiry", "expires", "size", "rate", "maximum", "minimum", "interval", "days", "attempts"}
 WEAK = {"max", "min", "limit", "default", "maximum", "minimum", "size", "the", "per", "num", "count", "value", "total"}
 UNITS = {"ms": ("ms", 1), "millis": ("ms", 1), "milliseconds": ("ms", 1), "s": ("ms", 1000), "sec": ("ms", 1000), "secs": ("ms", 1000),
@@ -71,7 +73,7 @@ UNITS = {"ms": ("ms", 1), "millis": ("ms", 1), "milliseconds": ("ms", 1), "s": (
          "week": ("ms", 604800000), "weeks": ("ms", 604800000), "b": ("b", 1), "byte": ("b", 1), "bytes": ("b", 1), "kb": ("b", 1024),
          "mb": ("b", 1024 ** 2), "gb": ("b", 1024 ** 3)}
 DOC_ROUTE = re.compile(r"\b(GET|POST|PUT|PATCH|DELETE)\b[`*|\s]{1,6}(?:https?://([^/\s`|]+))?(/[^\s`|)\"'?,]*)")
-CURL = re.compile(r"\bcurl\b[^\n]*?https?://([^/\s\"'`]+)(/[^\s\"'`?\\]*)")
+CURL = re.compile(r"\bcurl\b[^\n]{0,2000}?https?://([^/\s\"'`]+)(/[^\s\"'`?\\]*)")
 DOC_NUMBER = re.compile(r"(?<![\w.,/-])(\d{1,3}(?:[, ]\d{3})+|\d+(?:\.\d+)?)(?:[ -]?(ms|milliseconds?|seconds?|secs?|s|minutes?|mins?|hours?|days?|weeks?|bytes?|KB|MB|GB))?\b(?!\.\d)", re.I)
 AT_COMMAND = r"(?:^\s*|[|&;$>(]\s*|\b(?:npx|bunx|uvx|pipx run|uv run|sudo|pnpm dlx|yarn dlx|python3? -m)\s+(?:-\S+\s+)*)"
 LIMIT_SAID = re.compile(r"\b(?:at most|at least|max(?:imum)?|min(?:imum)?|up to|limit\w*|within|no more than|no longer than|longest|shortest|expir\w+|time[sd]? ?out|every)\b", re.I)
@@ -114,7 +116,9 @@ def norm_path(path):
 
 
 def value_of(text):
-    """The number of a plain sum such as 60 * 60 or 30_000."""
+    """The number of a plain sum such as 60 * 60 or 30_000. None for a number that no limit in a program has."""
+    if len(text) > 200:
+        return None
     ops = {ast.Mult: operator.mul, ast.Add: operator.add}
 
     def run(n):
@@ -124,8 +128,9 @@ def value_of(text):
             return ops[type(n.op)](run(n.left), run(n.right))
         raise ValueError
     try:
-        return run(ast.parse(re.sub(r"\b0+(?=\d)", "", text.strip()), mode="eval").body)
-    except (ValueError, SyntaxError, RecursionError):
+        value = run(ast.parse(re.sub(r"\b0+(?=\d)", "", text.strip()), mode="eval").body)
+        return value if value <= 10 ** 18 else None
+    except (ValueError, SyntaxError, RecursionError, OverflowError):
         return None
 
 
@@ -166,8 +171,10 @@ class Code:
         self.raw.append(text)
         text = blank_comments(text)
 
+        ends = [m.start() for m in re.finditer("\n", text)]
+
         def at(m):
-            return f"{shown}:{text.count(chr(10), 0, m.start()) + 1 + (len(m.group(0)) - len(m.group(0).lstrip(chr(10))))}"
+            return f"{shown}:{bisect.bisect_left(ends, m.start()) + 1 + (len(m.group(0)) - len(m.group(0).lstrip(chr(10))))}"
         self.routes(path, shown, text, at)
         for m in ENV.finditer(text):
             name = next(g for g in m.groups() if g)
@@ -376,10 +383,20 @@ def compare(code, docs, ignore=()):
 def main(argv=None, out=None) -> int:
     out = out or sys.stdout
     try:
-        return run(argv, out)
-    except (Stop, OSError) as e:
+        return run(argv, Clean(out))
+    except (Stop, OSError, ValueError, OverflowError) as e:
         print(f"docs_drift: nothing was compared: {e}", file=sys.stderr)
         return 2
+
+
+class Clean:
+    """Names and paths go to the screen without control codes and invisible characters."""
+
+    def __init__(self, out):
+        self.out = out
+
+    def write(self, text):
+        return self.out.write("".join(c for c in text if c in "\n\t" or unicodedata.category(c) not in ("Cc", "Cf")))
 
 
 def run(argv, out) -> int:

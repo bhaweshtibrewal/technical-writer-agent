@@ -2,6 +2,16 @@
 
 All notable changes to Technical Writer are listed here. Versions follow semantic versioning.
 
+## v0.5.2
+
+Found by an independent review.
+
+- Fixed: `docs_check.py extract` wrote over files in `--out` that it had not made, and blocks that are gone from the docs stayed there and were still run. **It stops now when the folder is not empty. In CI use a fresh folder.**
+- Fixed: a very long line or a very long run of empty lines could keep `docs_check.py` or `docs_drift.py` busy for minutes.
+- Fixed: a constant with thousands of digits ended `docs_drift.py` with an error and exit code 1, which means "differences".
+- Fixed: names that start like a keyword, such as `interval_days`, were cut to `erval_days` and not compared. **Docs that were clean can show a difference now.**
+- Fixed: control codes and invisible characters from docs or code went to your screen.
+
 ## v0.5.1
 
 - Fixed: `docs_drift.py` said nothing when the code has `RATE_LIMIT_PER_MINUTE = 60` and the docs say "100 requests per minute". Names with "per minute", "per hour" and the like are compared now, also when the docs write "100 req/min" or "a minute" and when the number is the default of an environment variable. **Docs that were clean can show a difference now.**

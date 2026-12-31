@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/technical-writer-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.5.1"
+  version: "0.5.2"
 ---
 
 # Technical Writer Agent
@@ -57,7 +57,7 @@ Put it in CI once the list is empty. It exits 1 on any difference and 2 when it 
 2. **Write** in the order goal, how it works, edges (`references/docs-house-style.md`). One block per route, flag or error,
    all of the same shape (`references/worked-example.md`).
 3. **Samples.** Each one runs as written or is marked as a fragment. Tag the runnable ones (```bash runnable) and take them
-   out for CI: `python3 -I scripts/docs_check.py extract docs --out <folder>`.
+   out for CI: `python3 -I scripts/docs_check.py extract docs --out <folder>`. The folder must be new or empty.
 4. **Links.** `python3 -I scripts/docs_check.py links docs`. A broken link blocks the change.
 5. **Run `docs_drift.py` again.** The names you wrote about are gone from the list.
 6. **Integration guides** come from steps somebody ran, with the date and the version. Not run: say "not tested".

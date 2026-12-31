@@ -17,6 +17,7 @@ import json
 import pathlib
 import re
 import sys
+import unicodedata
 import urllib.parse
 
 TARGET = r"(<[^<>\n]*>|(?:[^()\s]|\([^()\s]*\))+)"
@@ -81,15 +82,16 @@ def strip_code(text: str) -> str:
             fence = None
             out.append("")
         else:
-            out.append("" if fence else re.sub(r"(`+)(?!`).*?(?<!`)\1(?!`)", "", line))
+            out.append("" if fence else re.sub(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)", "", line))
     return "\n".join(out)
 
 
 def anchors(text: str):
     """Heading anchors (a repeated heading gets -1 or -2 at the end) plus the ids set in HTML."""
     body, seen, out = strip_code(text), {}, set()
-    for m in re.finditer(r"^#{1,6}\s+(.+?)\s*#*$", body, re.M):
-        name = slug(re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", m.group(1)))
+    for m in re.finditer(r"^#{1,6}[ \t]+(\S.*)$", body, re.M):
+        title = m.group(1).rstrip().rstrip("#").rstrip()
+        name = slug(re.sub(r"\[([^\[\]]*)\]\([^()]*\)", r"\1", title))
         out.add(f"{name}-{seen[name]}" if name in seen else name)
         seen[name] = seen.get(name, 0) + 1
     return out | {m.group(1).lower() for m in HTML_ID.finditer(body)}
@@ -223,13 +225,15 @@ def run(argv=None, out=sys.stdout) -> int:
         if not count:
             print("note: these files hold no relative link or anchor", file=out)
         for p in problems:
-            print(p, file=out)
+            print("".join(c for c in p if unicodedata.category(c) not in ("Cc", "Cf")), file=out)
         print(f"{len(files)} file(s), {len(problems)} problem(s)", file=out)
         return 1 if problems else 0
     if not args.out:
         print("docs_check: extract needs --out DIR", file=sys.stderr)
         return 2
     dest = pathlib.Path(args.out)
+    if dest.is_symlink() or dest.exists() and (not dest.is_dir() or any(dest.iterdir())):
+        raise Stop(f"{dest} is there already and not empty. Old blocks in it would still be run. Give a new folder or empty this one yourself")
     dest.mkdir(parents=True, exist_ok=True)
     count = 0
     for f in files:

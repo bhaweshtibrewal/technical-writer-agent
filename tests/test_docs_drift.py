@@ -126,3 +126,28 @@ def test_a_rate_limit_that_is_right_or_of_something_else_is_quiet():
                  "Uploads are limited to 5 files per hour.", "Each page loads 3 pictures per minute.", "See the rate limit per minute below."):
         got, out = run(code, {"r.md": f"`GET /a`\n\n{line}\n"})
         assert got == 0, (line, out)
+
+
+# From an independent review on 31 December 2026.
+ONE = 'app.get("/x", f);\nconst MAX_ITEMS = 5;\n'
+
+
+def test_long_files_take_no_time():
+    import time
+    for more in ("\n" * 200000, " " * 200000 + "x", "const MAX_X = 5" + " " * 100000 + "y", "APIRouter(" * 20000, ".option('ab',{" * 15000):
+        start = time.time()
+        assert run({"a.js": ONE + more}, {"a.md": "`GET /x`\n"})[0] == 0
+        assert time.time() - start < 10, more[:20]
+    start = time.time()
+    run({"a.js": ONE}, {"a.md": "`GET /x`\n" + "curl " * 40000})
+    assert time.time() - start < 10
+
+
+def test_a_number_no_program_has_is_left_out():
+    code, said = run({"a.js": ONE + "const MAX_ROWS = %s * %s;\n" % ("9" * 4000, "9" * 4000)}, {"a.md": "`GET /x`, at most 7 rows, MAX_ROWS\n"})
+    assert code == 0 and "1 number(s)" in said, said
+
+
+def test_a_name_that_starts_like_a_keyword_is_read_whole():
+    code, said = run({"a.py": '@app.get("/x")\ninterval_days = 30\nexport_limit = 5\n'}, {"a.md": "`GET /x`\n\n`interval_days` is 40 days. `export_limit` is 5.\n"})
+    assert code == 1 and "interval_days is 30" in said, said

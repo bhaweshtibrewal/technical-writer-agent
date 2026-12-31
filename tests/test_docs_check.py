@@ -92,3 +92,31 @@ def test_scripts_run_with_no_crew_folder():
             assert r.returncode == 0, (s.name, r.stderr)
         assert not os.path.exists(".crew")
     _in_empty_dir(body)
+
+
+# From an independent review on 31 December 2026.
+def test_extract_never_writes_into_a_folder_that_holds_something():
+    d = _docs()
+    (d / "ex").mkdir()
+    (d / "ex/001-index-L6.sh").write_text("mine", encoding="utf-8")
+    assert dc.main(["extract", str(d), "--out", str(d / "ex")], out=io.StringIO()) == 2
+    assert (d / "ex/001-index-L6.sh").read_text() == "mine"
+    (d / "empty").mkdir()
+    for name in ("empty", "new"):
+        assert dc.main(["extract", str(d), "--out", str(d / name)], out=io.StringIO()) == 0 and len(list((d / name).iterdir())) == 1
+
+
+def test_long_lines_take_no_time_and_headings_stay_the_same():
+    import time
+    assert dc.anchors("# A b ##\n## C# and F#\n### [Set up](x.md) now   \n#\ntext\n") == {"a-b", "c-and-f", "set-up-now"}
+    start = time.time()
+    dc.anchors("# a" + " " * 60000 + "b\n# " + "[" * 60000 + "\n" + "".join("`" * (i % 300 + 1) + "a" for i in range(900)))
+    assert time.time() - start < 10
+
+
+def test_no_control_codes_on_the_screen():
+    d = pathlib.Path(tempfile.mkdtemp())
+    (d / "a.md").write_text("[x](no\x1b[2Jp​e)\n", encoding="utf-8")
+    buf = io.StringIO()
+    assert dc.main(["links", str(d)], out=buf) == 1
+    assert "broken link no" in buf.getvalue() and "\x1b" not in buf.getvalue() and "​" not in buf.getvalue()
