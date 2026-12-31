@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/technical-writer-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.5.2"
+  version: "0.5.3"
 ---
 
 # Technical Writer Agent

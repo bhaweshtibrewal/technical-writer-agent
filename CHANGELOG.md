@@ -2,6 +2,12 @@
 
 All notable changes to Technical Writer are listed here. Versions follow semantic versioning.
 
+## v0.5.3
+
+- The page has a new title: "Technical Writer: docs that say what the code really does". What it runs in stands in the first line under it.
+- New part "Make this agent better": how to report a wrong answer or change the text in the browser, without a terminal.
+- `tools/check_repo.py` is the crew's current copy.
+
 ## v0.5.2
 
 Found by an independent review.
