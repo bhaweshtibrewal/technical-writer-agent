@@ -2,12 +2,12 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
-  <img src="assets/header-light.png" alt="Technical Writer Agent: Product docs written from the code and kept free of drift. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <img src="assets/header-light.png" alt="Technical Writer Agent: Your docs say 60 seconds, the code says 30. Find every line like that. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Technical Writer Agent: AI agent skill for Claude, ChatGPT and Gemini
 
-<h3>Find the docs links that broke when a page was renamed, before your readers do.</h3>
+<h3>Your docs say 60 seconds, the code says 30. Find every line like that.</h3>
 
 Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
@@ -15,13 +15,21 @@ Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
 <h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">The whole AI crew</a></h3>
 
-<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of docs_check.py: a link to a renamed heading and a link to a missing page are found, then the repaired links pass." width="100%"></picture></p>
+<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of docs_drift.py: a default that differs, a route and a flag the code no longer has and four names the docs never mention." width="100%"></picture></p>
 
 </div>
 
 **Technical Writer Agent** is a free, open-source AI agent skill. It writes product docs from the code and tests, maps changes to pages and runs drift scans and audits. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
 
 ## What it does
+
+<h3>Links that broke with a rename</h3>
+
+<img align="right" src="assets/row-1.svg" alt="Links that broke with a rename: a captured run" width="470">
+
+It finds links to pages that are gone and to headings that got another name.
+
+<br clear="all">
 
 <h3>Code samples are runnable</h3>
 
@@ -99,11 +107,9 @@ wrapped. To repeat them:
 ```bash
 git clone https://github.com/bhaweshtibrewal/technical-writer-agent
 cd technical-writer-agent/examples
+python3 ../skills/technical-writer-agent/scripts/docs_drift.py --code drift/src --docs drift/docs
 python3 ../skills/technical-writer-agent/scripts/docs_check.py links quickstart.md api.md
 python3 ../skills/technical-writer-agent/scripts/docs_check.py links quickstart-fixed.md api.md
-cd drift
-python3 -I ../../skills/technical-writer-agent/scripts/docs_drift.py --code src --docs docs
-python3 -I ../../skills/technical-writer-agent/scripts/docs_drift.py --code src --docs docs-fixed
 ```
 
 </details>
