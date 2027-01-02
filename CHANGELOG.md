@@ -2,6 +2,17 @@
 
 All notable changes to Technical Writer are listed here. Versions follow semantic versioning.
 
+## v0.5.5
+
+- `docs_check.py links` reads headings with code or underscores the way GitHub does: "The `API_KEY` variable" is `#the-api_key-variable`. Before, the right link was called missing and a wrong one passed.
+- It also knows headings underlined with === or --- and ids set as `{#my-id}`.
+- `docs_check.py extract` leaves out a runnable block that is only an example inside another block. A block in a list loses the indent of the list, so Python code in it runs.
+- `docs_drift.py` reads routes in tables with wide columns. Before, a route that is gone from the code was passed over there.
+- A default such as `60 * 1000` is 60,000. Before, it was read as 60. A default it cannot read in full is left out. "default: 30" inside a help text no longer wins over the real one.
+- `/users/123` in an example call is the route `/users/{id}`. Before, it gave two false differences.
+- A docs page with a name such as `test_mode.md` is read. Before, it was skipped without a word.
+- When no command name is known, it says that the flags in code blocks were not compared and asks for `--cli`.
+
 ## v0.5.4
 
 - The public text no longer names specific AI tools: it says any AI assistant or agent.

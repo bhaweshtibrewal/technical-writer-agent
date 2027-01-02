@@ -27,6 +27,9 @@ REFERENCE = re.compile(r"(?<![\w\]\\])\[[^\[\]]+\]\[([^\[\]]+)\]")
 HTML_LINK = re.compile(r"<[a-z][^<>]*?\s(?:src|href)\s*=\s*(?:\"([^\"]*)\"|'([^']*)')", re.I)
 HTML_ID = re.compile(r"<[a-z][^<>]*?\s(?:id|name)\s*=\s*[\"']([^\"']+)[\"']", re.I)
 FENCE = re.compile(r"^(`{3,}(?=[^`]*$)|~{3,})\s*([^\n]*)$")
+# "# Title", or a line of its own with === or --- under it
+HEADING = re.compile(r"^#{1,6}[ \t]+(\S.*)$|(?:\A|(?<=\n\n)) {0,3}(?![-*+>#|]|\d+[.)])(\S.*)\n {0,3}(?:=+|-+)[ \t]*$", re.M)
+EMPHASIS = re.compile(r"(?<!\w)(_{1,2})(?=[^\s_])(.{1,200}?)(?<=[^\s_])\1(?!\w)")
 RUNNABLE = re.compile(r"(?<![\w-])runnable(?![\w-])", re.I)
 MD = (".md", ".markdown")
 EXT = {"bash": "sh", "sh": "sh", "shell": "sh", "python": "py", "py": "py", "js": "js", "javascript": "js",
@@ -59,7 +62,10 @@ def md_files(paths, skipped=None):
 
 
 def slug(heading: str) -> str:
-    text = re.sub(r"[`*_]", "", heading.strip().lower())
+    """The anchor GitHub gives a heading: the underscores of names stay, those of _emphasis_ go."""
+    parts = re.split(r"(`+[^`]*`+)", heading.strip().lower())
+    parts[::2] = [EMPHASIS.sub(r"\2", re.sub(r"<[^<>]*>|\*", "", p)) for p in parts[::2]]
+    text = "".join(parts).replace("`", "").strip()
     text = re.sub(r"[^\w\- ]", "", text)
     return text.replace(" ", "-")
 
@@ -70,8 +76,8 @@ def closes(line, fence):
     return len(text) >= len(fence) and set(text) == {fence[0]}
 
 
-def strip_code(text: str) -> str:
-    """Blank out fenced blocks and inline code so links inside them are ignored."""
+def strip_code(text: str, inline=True) -> str:
+    """Blank out fenced blocks (and inline code) so links inside them are ignored."""
     out, fence = [], None
     for line in text.splitlines():
         m = FENCE.match(line.strip())
@@ -82,15 +88,19 @@ def strip_code(text: str) -> str:
             fence = None
             out.append("")
         else:
-            out.append("" if fence else re.sub(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)", "", line))
+            out.append("" if fence else line if not inline else re.sub(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)", "", line))
     return "\n".join(out)
 
 
 def anchors(text: str):
     """Heading anchors (a repeated heading gets -1 or -2 at the end) plus the ids set in HTML."""
     body, seen, out = strip_code(text), {}, set()
-    for m in re.finditer(r"^#{1,6}[ \t]+(\S.*)$", body, re.M):
-        title = m.group(1).rstrip().rstrip("#").rstrip()
+    for m in HEADING.finditer(strip_code(text, inline=False)):
+        title = (m.group(1) or m.group(2)).rstrip().rstrip("#").rstrip()
+        own = re.search(r"\{#([\w.:-]+)(?:\s[^{}]*)?\}$", title)
+        if own:  # the id is written behind the heading
+            out.add(own.group(1).lower())
+            continue
         name = slug(re.sub(r"\[([^\[\]]*)\]\([^()]*\)", r"\1", title))
         out.add(f"{name}-{seen[name]}" if name in seen else name)
         seen[name] = seen.get(name, 0) + 1
@@ -148,10 +158,15 @@ def runnable_blocks(text: str):
         if m and RUNNABLE.search(m.group(2)):
             fence, lang, start, body = m.group(1), (re.split(r"[\s,{]+", m.group(2)) or ["txt"])[0], i + 1, []
             i += 1
+            indent = lines[start - 1][:len(lines[start - 1]) - len(lines[start - 1].lstrip())]  # a block in a list
             while i < len(lines) and not closes(lines[i], fence):
-                body.append(lines[i])
+                body.append(lines[i][len(indent):] if lines[i].startswith(indent) else lines[i].lstrip())
                 i += 1
             yield start, lang, "\n".join(body) + "\n"
+        elif m:  # a block inside another block is an example, not a block to run
+            i += 1
+            while i < len(lines) and not closes(lines[i], m.group(1)):
+                i += 1
         i += 1
 
 

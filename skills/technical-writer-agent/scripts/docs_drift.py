@@ -55,7 +55,12 @@ PREFIX = re.compile(rf"(?:APIRouter|Blueprint)\([^)]{{0,2000}}?(?:url_)?prefix\s
 NEXT_EXPORT = re.compile(r"export\s+(?:async\s+)?(?:function|const)\s+(GET|POST|PUT|PATCH|DELETE)\b")
 ENV = re.compile(rf"(?:process\.env\.|import\.meta\.env\.|Bun\.env\.)([A-Z][A-Z0-9_]+)|(?:process\.env|import\.meta\.env|os\.environ|ENV)\[\s*{Q}([A-Z][A-Z0-9_]+){Q}"
                  rf"|(?:os\.environ\.get|os\.getenv|os\.Getenv|os\.LookupEnv|ENV\.fetch|Deno\.env\.get|System\.getenv|env::var|\bgetenv|\benv)\(\s*{Q}([A-Z][A-Z0-9_]+){Q}")
-ENV_DEFAULT = re.compile(rf"^\]?\)?\s*(?:,|\|\||\?\?)\s*{Q}?(\d[\d_.]*){Q}?")
+# A number or a plain sum such as 60 * 1000, up to where the value ends. "60 * MINUTE" is not read at all, never as 60.
+SUM = r"(\d[\d_]*(?:\.\d+)?(?:\s*[*+]\s*\d[\d_]*(?:\.\d+)?)*)(?=[ \t]*(?:[,;)}\]:?\n]|//|#|$))"
+ENV_DEFAULT = re.compile(rf"\]?\)?\s*(?:,|\|\||\?\?)\s*(?:{Q}(\d[\d_.]*)|{SUM})")
+FLAG_DEFAULT = re.compile(rf"\bdefault\s*[=:]\s*(?:\"(\d[\d_.]*)\"|'(\d[\d_.]*)'|{SUM})")
+LAST_DEFAULT = re.compile(rf",\s*(?:\"(\d[\d_.]*)\"|'(\d[\d_.]*)'|{SUM})\s*$")
+SAMPLE_ID = re.compile(r"(?!v\d+$)(?=\D*\d)[\w.-]+")  # 123 or usr_9f2 in an example call
 FLAG = re.compile(rf"(?:add_argument|\boption|\.requiredOption|\bOption|\bArgument)\((?P<args>(?:[^()]|\([^()]*\))*)\)", re.S)
 YARGS = re.compile(rf"\.option\(\s*{Q}([a-z][\w-]+){Q}\s*,\s*\{{(?P<args>[^}}]{{0,5000}})\}}", re.S)
 GO_FLAG = re.compile(r"\b(?:flag|[fF]lags\(\)|fs|flagSet)\.(?:String|Int|Bool|Duration|Float64|StringSlice)(?:Var)?P?\((?:&[\w.]+,\s*)?\"([a-z][\w-]*)\"(?:,\s*\"\w?\")?,\s*(?P<d>[^,]+),")
@@ -72,7 +77,7 @@ UNITS = {"ms": ("ms", 1), "millis": ("ms", 1), "milliseconds": ("ms", 1), "s": (
          "minutes": ("ms", 60000), "hour": ("ms", 3600000), "hours": ("ms", 3600000), "day": ("ms", 86400000), "days": ("ms", 86400000),
          "week": ("ms", 604800000), "weeks": ("ms", 604800000), "b": ("b", 1), "byte": ("b", 1), "bytes": ("b", 1), "kb": ("b", 1024),
          "mb": ("b", 1024 ** 2), "gb": ("b", 1024 ** 3)}
-DOC_ROUTE = re.compile(r"\b(GET|POST|PUT|PATCH|DELETE)\b[`*|\s]{1,6}(?:https?://([^/\s`|]+))?(/[^\s`|)\"'?,]*)")
+DOC_ROUTE = re.compile(r"\b(GET|POST|PUT|PATCH|DELETE)\b[`*|\s]{1,40}(?:https?://([^/\s`|]+))?(/[^\s`|)\"'?,]*)")
 CURL = re.compile(r"\bcurl\b[^\n]{0,2000}?https?://([^/\s\"'`]+)(/[^\s\"'`?\\]*)")
 DOC_NUMBER = re.compile(r"(?<![\w.,/-])(\d{1,3}(?:[, ]\d{3})+|\d+(?:\.\d+)?)(?:[ -]?(ms|milliseconds?|seconds?|secs?|s|minutes?|mins?|hours?|days?|weeks?|bytes?|KB|MB|GB))?\b(?!\.\d)", re.I)
 AT_COMMAND = r"(?:^\s*|[|&;$>(]\s*|\b(?:npx|bunx|uvx|pipx run|uv run|sudo|pnpm dlx|yarn dlx|python3? -m)\s+(?:-\S+\s+)*)"
@@ -101,7 +106,7 @@ def walk(roots, suffixes, skipped, skip_dirs):
             if p.resolve() in seen or p.name.startswith(".env") and p.name not in ENV_SAMPLE:
                 continue
             seen.add(p.resolve())
-            if p.name in ENV_SAMPLE or p.name in ("package.json", "pyproject.toml") or p.suffix.lower() in suffixes and not (skip_dirs and TEST_FILE.search(p.name)):
+            if p.name in ENV_SAMPLE or p.name in ("package.json", "pyproject.toml") or p.suffix.lower() in suffixes and not (suffixes is CODE and TEST_FILE.search(p.name)):
                 if p.stat().st_size > 2_000_000:
                     skipped.append(f"{p} (over 2 MB)")
                 else:
@@ -180,11 +185,12 @@ class Code:
             name = next(g for g in m.groups() if g)
             if name not in COMMON_ENV:
                 self.add("variable", name, at(m))
-                d = ENV_DEFAULT.match(text[m.end():m.end() + 40])
-                if d and value_of(d.group(1)) is not None:
-                    self.defaults.setdefault(name, (value_of(d.group(1)), at(m)))
+                d = ENV_DEFAULT.match(text, m.end())
+                d = d and value_of(d.group(1) or d.group(2))
+                if d is not None:
+                    self.defaults.setdefault(name, (d, at(m)))
                     if "per" in split_name(name) and set(split_name(name)) & LIMIT_WORD:
-                        self.consts.append((name, split_name(name), value_of(d.group(1)), at(m)))
+                        self.consts.append((name, split_name(name), d, at(m)))
         self.flags(text, at)
         for rx in ERROR:
             for m in rx.finditer(text):
@@ -220,14 +226,16 @@ class Code:
             for n in names:
                 n = n.replace("[no-]", "")
                 self.add("flag", "--" + n, at(m))
-            d = re.search(rf"\b(?:default\s*[=:]\s*)({Q}?)(\d[\d_.]*)\1", m.group("args")) or re.search(r",\s*(['\"]?)(\d[\d_.]*)\1\s*$", m.group("args"))
-            if names and d and value_of(d.group(2)) is not None:
-                self.defaults.setdefault("--" + names[0], (value_of(d.group(2)), at(m)))
+            args = re.sub(r"\"[^\"\n]*\"|'[^'\n]*'", lambda s: '""' if " " in s.group(0) else s.group(0), m.group("args"))  # a help text may say "default: 5" too
+            d = FLAG_DEFAULT.search(args) or LAST_DEFAULT.search(args)
+            d = d and value_of(next(g for g in d.groups() if g))
+            if names and d is not None:
+                self.defaults.setdefault("--" + names[0], (d, at(m)))
         for m in list(YARGS.finditer(text)) + list(GO_FLAG.finditer(text)):
             name = "--" + m.group(1)
             self.add("flag", name, at(m))
-            raw = m.groupdict().get("d") or (re.search(r"default\s*:\s*(\d[\d_.]*)", m.groupdict().get("args") or "") or [None, ""])[1]
-            if re.fullmatch(r"\s*\d[\d_.]*\s*", raw or ""):
+            raw = m.groupdict().get("d") or (re.search(rf"default\s*:\s*{SUM}", m.groupdict().get("args") or "") or [None, ""])[1]
+            if value_of(raw or "") is not None:
                 self.defaults.setdefault(name, (value_of(raw), at(m)))
 
 
@@ -290,6 +298,12 @@ def tail_match(a, b):
     return short != [""] and long[-len(short):] == short or a == b
 
 
+def fits(route, said):
+    """tail_match, and an example id in the docs (/users/123) stands for the id of the route in the code (/users/{id})."""
+    pairs = list(zip(route.strip("/").split("/")[::-1], said.strip("/").split("/")[::-1]))
+    return tail_match(route, said) or any(x == y != "{}" for x, y in pairs) and all(x == y or x == "{}" and SAMPLE_ID.fullmatch(y) for x, y in pairs)
+
+
 def plain(value):
     return f"{value:,}" if value == int(value) else f"{value:g}"
 
@@ -323,13 +337,13 @@ def compare(code, docs, ignore=()):
     doc_paths = {norm_path(p.rstrip(".,:")) for p in re.findall(r"(?<![\w.])(?:https?://[^/\s`|\"')]+)?(/[\w{}<>\[\]:/.$-]+)", docs.text)}
     for (verb, route), where in code.names["route"].items():
         shown = f"{verb} {route}".strip().replace("{}", "{id}")
-        known = [v for v, r in docs.routes if tail_match(route, r)]
-        if route != "/" and not ignored(shown) and not (verb in known or not verb and known or not known and any(tail_match(route, p) for p in doc_paths)):
+        known = [v for v, r in docs.routes if fits(route, r)]
+        if route != "/" and not ignored(shown) and not (verb in known or not verb and known or not known and any(fits(route, p) for p in doc_paths)):
             missing.append(("route", shown, where))
 
     def in_code(verb, route):
-        return any(v in ("", verb) and tail_match(route, r) for v, r in code.names["route"])
-    own_hosts = {""} | {h for (_, p), h in docs.hosts.items() if any(tail_match(p, r) for _, r in code.names["route"])}
+        return any(v in ("", verb) and fits(r, route) for v, r in code.names["route"])
+    own_hosts = {""} | {h for (_, p), h in docs.hosts.items() if any(fits(r, p) for _, r in code.names["route"])}
     for (verb, route), where in docs.routes.items():
         shown = f"{verb} {route}".replace("{}", "{id}")
         if code.names["route"] and docs.hosts[(verb, route)] in own_hosts and not ignored(shown) and not in_code(verb, route):
@@ -444,6 +458,8 @@ def run(argv, out) -> int:
     none = [k for k, v in code.names.items() if not v]
     if none:
         print(f"Not compared, none recognised in the code: {', '.join(k + 's' for k in none)}. Yours has some? Check those by hand", file=out)
+    if code.names["flag"] and not any(code.clis) and not a.cli and any(fence and LONG.search(line) for _, line, _, fence in docs.lines):
+        print("Not compared: the flags of commands in code blocks. Give the name of your command with --cli", file=out)
     for s in skipped:
         print(f"NOT READ: {s}", file=out)
     total = len(missing) + len(gone) + len(other) + len(maybe)
